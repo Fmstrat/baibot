@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::fs;
 use std::{future::Future, pin::Pin};
+use mime::Mime;
 
 use mxlink::matrix_sdk::Room;
 use mxlink::matrix_sdk::media::{MediaFormat, MediaRequestParameters};
@@ -348,11 +349,15 @@ impl Bot {
         };
 
         if should_update_avatar {
-            tracing::info!("Updating avatar..");
+            let mime_type: Mime = if self.inner.config.user.avatar.is_none() {
+                LOGO_MIME_TYPE.parse::<Mime>().expect("Failed parsing mime type for logo")
+            } else {
+                let avatar = self.inner.config.user.avatar.as_ref().unwrap();
+                let avatar_path = &avatar.source;
+                mime_guess::guess_mime_type(avatar_path)
+            };
 
-            let mime_type = LOGO_MIME_TYPE
-                .parse()
-                .expect("Failed parsing mime type for logo");
+            tracing::info!("Updating avatar..");
 
             account
                 .upload_avatar(&mime_type, logo_bytes)
